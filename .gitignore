@@ -42,10 +42,11 @@ temp/
 *.md
 docs/
 refs/
+tests/
+ROOMLET/
 
 # explicitly include important public documentation
 !README.md
-!SETUP_GUIDE.md
 !*/README.md
 !REPLAY/FACEBOOK_COOKIE_SETUP.md
 !REPLAY/REDDIT_OAUTH_SETUP.md
