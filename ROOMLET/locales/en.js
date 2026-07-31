@@ -1,0 +1,21 @@
+module.exports = {
+  roomlet: {
+    adminOnly:        "admins only",
+    invalidCategory:  "couldn't parse that category — give me a slug like 'photography' or 'art'",
+    invalidCreator:   "couldn't parse that creator — give me a username like '@johndoe' or 'johndoe'",
+    invalidType:      "invalid subscription type — use 'category' or 'creator'",
+    invalidIdentifier:"couldn't parse that identifier",
+    categoryNotFound: "couldn't find that category on Roomlet — double-check the slug",
+    creatorNotFound:  "couldn't find that creator on Roomlet — double-check the username",
+    capReached:       "this server is at the {max} subscription limit — unsubscribe from one first",
+    alreadySubscribed:"already watching **{name}** in {channel}",
+    subscribeTitle:   "📸 Roomlet Subscription Added",
+    subscribeDesc:    "Now watching {type} {name} — new collections will appear in {channel}",
+    pollNote:         "checks every ~2 minutes",
+    notSubscribed:    "no subscription found for that identifier",
+    unsubscribedOk:   "stopped watching **{name}**",
+    noSubs:           "no Roomlet subscriptions yet — use `/roomlet subscribe` to add one",
+    listTitle:        "📸 Roomlet Subscriptions",
+    listFooter:       "{count} subscription(s) · limit {limit}",
+  },
+};

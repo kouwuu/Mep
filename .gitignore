@@ -1,0 +1,51 @@
+# secrets
+.env
+.env.local
+.env.*.local
+cookies.txt
+
+# dependencies
+node_modules/
+
+# databases (all variants)
+*.db
+*.db-shm
+*.db-wal
+data/
+**/data/
+
+# logs
+*.log
+logs/
+
+# downloaded binaries
+bin/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+.cursor/
+.kiro/
+*.swp
+*.swo
+
+# temporary files
+tmp/
+temp/
+*.tmp
+
+# internal/working documentation (not for public repo)
+*.md
+docs/
+refs/
+
+# explicitly include important public documentation
+!README.md
+!SETUP_GUIDE.md
+!*/README.md
+!REPLAY/FACEBOOK_COOKIE_SETUP.md
+!REPLAY/REDDIT_OAUTH_SETUP.md

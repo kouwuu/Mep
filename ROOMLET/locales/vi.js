@@ -1,0 +1,21 @@
+module.exports = {
+  roomlet: {
+    adminOnly:        "chỉ quản trị viên",
+    invalidCategory:  "không thể phân tích danh mục đó — hãy cho slug như 'photography' hoặc 'art'",
+    invalidCreator:   "không thể phân tích người tạo đó — hãy cho tên người dùng như '@johndoe' hoặc 'johndoe'",
+    invalidType:      "loại đăng ký không hợp lệ — sử dụng 'category' hoặc 'creator'",
+    invalidIdentifier:"không thể phân tích mã định danh đó",
+    categoryNotFound: "không tìm thấy danh mục đó trên Roomlet — hãy kiểm tra lại slug",
+    creatorNotFound:  "không tìm thấy người tạo đó trên Roomlet — hãy kiểm tra lại tên người dùng",
+    capReached:       "máy chủ này đã đạt giới hạn {max} đăng ký — hãy hủy đăng ký một cái trước",
+    alreadySubscribed:"đã theo dõi **{name}** trong {channel}",
+    subscribeTitle:   "📸 Đã thêm đăng ký Roomlet",
+    subscribeDesc:    "Hiện đang theo dõi {type} {name} — bộ sưu tập mới sẽ xuất hiện trong {channel}",
+    pollNote:         "kiểm tra mỗi ~2 phút",
+    notSubscribed:    "không tìm thấy đăng ký cho mã định danh đó",
+    unsubscribedOk:   "đã ngừng theo dõi **{name}**",
+    noSubs:           "chưa có đăng ký Roomlet — sử dụng `/roomlet subscribe` để thêm",
+    listTitle:        "📸 Đăng ký Roomlet",
+    listFooter:       "{count} đăng ký · giới hạn {limit}",
+  },
+};

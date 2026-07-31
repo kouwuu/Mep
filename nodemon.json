@@ -1,0 +1,30 @@
+{
+  "watch": [
+    "index.js",
+    "core/**/*.js",
+    "services/**/*.js",
+    "plugins/**/src/**/*.ts",
+    "plugins/**/db/**/*.ts",
+    "plugins/**/types/**/*.ts",
+    "plugins/**/utils/**/*.ts"
+  ],
+  "ignore": [
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/*.test.js",
+    "**/*.spec.js",
+    "logs",
+    ".git",
+    "data",
+    "**/*.d.ts",
+    "**/dist/**/*.map"
+  ],
+  "ext": "js,ts,json",
+  "restartable": "rs",
+  "delay": "500",
+  "exec": "node index.js",
+  "env": {
+    "NODE_ENV": "development"
+  },
+  "legacyWatch": true
+}

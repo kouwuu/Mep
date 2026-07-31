@@ -1,0 +1,9 @@
+{
+  "name": "@mep/quote",
+  "version": "1.0.0",
+  "description": "Quote This Message - Context menu plugin for rendering customizable quote cards",
+  "private": true,
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.53"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "name": "mep",
+  "version": "1.0.0",
+  "description": "Mep — plugin-based Discord bot",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon --config nodemon.json index.js",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "jest --runInBand",
+    "test:unit": "jest tests/unit --runInBand",
+    "test:integration": "jest tests/integration --runInBand",
+    "test:e2e": "jest tests/e2e --runInBand",
+    "test:coverage": "jest --coverage --runInBand",
+    "test:coverage:core": "jest --coverage --runInBand --testPathPattern=core",
+    "test:coverage:html": "jest --coverage --coverageReporters=html --runInBand && echo Coverage report generated at coverage/index.html",
+    "test:coverage:validate": "npm run test:coverage && node tools/validateCoverage.js",
+    "validate:coverage": "node tools/validateCoverage.js",
+    "scan": "node tools/scan_unused.js",
+    "validate:locales": "node tools/runLocaleValidation.js",
+    "validate:schemas": "node tools/runSchemaValidation.js",
+    "validate:apis": "node tools/runApiValidation.js",
+    "generate:readmes": "node tools/runReadmeGeneration.js",
+    "discover:commands": "node tools/commandDiscovery.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.2",
+    "better-sqlite3": "^12.8.0",
+    "discord.js": "^14.15.3",
+    "dotenv": "^16.4.5",
+    "form-data": "^4.0.6",
+    "sharp": "^0.34.5",
+    "uuid": "^14.0.0"
+  },
+  "devDependencies": {
+    "eslint": "^9.36.0",
+    "husky": "^9.1.7",
+    "jest": "^30.2.0",
+    "lint-staged": "^16.2.6",
+    "nodemon": "^3.1.4",
+    "prettier": "^3.6.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

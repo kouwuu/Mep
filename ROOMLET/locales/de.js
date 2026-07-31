@@ -1,0 +1,21 @@
+module.exports = {
+  roomlet: {
+    adminOnly:        "nur Admins",
+    invalidCategory:  "konnte diese Kategorie nicht parsen — gib einen Slug wie 'photography' oder 'art' an",
+    invalidCreator:   "konnte diesen Ersteller nicht parsen — gib einen Benutzernamen wie '@johndoe' oder 'johndoe' an",
+    invalidType:      "ungültiger Abonnementtyp — verwende 'category' oder 'creator'",
+    invalidIdentifier:"konnte diese Kennung nicht parsen",
+    categoryNotFound: "konnte diese Kategorie auf Roomlet nicht finden — überprüfe den Slug",
+    creatorNotFound:  "konnte diesen Ersteller auf Roomlet nicht finden — überprüfe den Benutzernamen",
+    capReached:       "dieser Server hat das Limit von {max} Abonnements erreicht — entferne zuerst eines",
+    alreadySubscribed:"beobachte bereits **{name}** in {channel}",
+    subscribeTitle:   "📸 Roomlet-Abonnement hinzugefügt",
+    subscribeDesc:    "Beobachte jetzt {type} {name} — neue Sammlungen erscheinen in {channel}",
+    pollNote:         "prüft alle ~2 Minuten",
+    notSubscribed:    "kein Abonnement für diese Kennung gefunden",
+    unsubscribedOk:   "beobachte **{name}** nicht mehr",
+    noSubs:           "noch keine Roomlet-Abonnements — verwende `/roomlet subscribe` um eines hinzuzufügen",
+    listTitle:        "📸 Roomlet-Abonnements",
+    listFooter:       "{count} Abonnement(e) · Limit {limit}",
+  },
+};
