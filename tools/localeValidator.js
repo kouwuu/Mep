@@ -17,7 +17,7 @@ const path = require("path");
 
 // ── Constants ──────────────────────────────────────────────────────────────
 
-const LANGUAGES   = ["en", "vi", "de"];
+const LANGUAGES   = ["en", "vi", "de", "es"];
 const REFERENCE   = "en";
 const PLACEHOLDER_RE = /\{([a-zA-Z0-9_]+)\}/g;
 

@@ -136,6 +136,12 @@ CREATE TABLE subscriptions (
 
 For issues or feature requests, check the main bot documentation or contact the bot developer.
 
+## Localization
+
+🇬🇧 English · 🇻🇳 Vietnamese · 🇩🇪 German · 🇪🇸 Spanish
+
+---
+
 ## Version
 
 - **Plugin Version**: 1.0.0

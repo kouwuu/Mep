@@ -15,7 +15,7 @@ module.exports = {
   DEFAULT_API_URL: "https://koregous.vercel.app/api/feed/latest",
   
   // Subscription limits
-  MAX_SUBSCRIPTIONS_FREE: 10,
+  MAX_SUBSCRIPTIONS_FREE: 7,
   
   // Polling configuration
   DEFAULT_POLL_INTERVAL_MS: 2 * 60 * 1000,  // 2 minutes

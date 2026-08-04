@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const { getLanguage } = require("./guildSettings");
 
-const LOCALES = ["en", "vi", "de"];
+const LOCALES = ["en", "vi", "de", "es"];
 const SKIP_PLUGIN_DIRS = new Set(["core", "node_modules", ".git", "data", ".env"]);
 const ROOT_DIR = path.join(__dirname, "..");
 

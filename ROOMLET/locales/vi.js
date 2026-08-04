@@ -7,7 +7,7 @@ module.exports = {
     invalidIdentifier:"không thể phân tích mã định danh đó",
     categoryNotFound: "không tìm thấy danh mục đó trên Roomlet — hãy kiểm tra lại slug",
     creatorNotFound:  "không tìm thấy người tạo đó trên Roomlet — hãy kiểm tra lại tên người dùng",
-    capReached:       "máy chủ này đã đạt giới hạn {max} đăng ký — hãy hủy đăng ký một cái trước",
+    capReached:       "🐈 bạn đã chạm giới hạn {max} đăng ký — xóa một hoặc nâng cấp lên premium để không giới hạn",
     alreadySubscribed:"đã theo dõi **{name}** trong {channel}",
     subscribeTitle:   "📸 Đã thêm đăng ký Roomlet",
     subscribeDesc:    "Hiện đang theo dõi {type} {name} — bộ sưu tập mới sẽ xuất hiện trong {channel}",

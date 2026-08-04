@@ -24,7 +24,7 @@ Access via `getPluginAPI('Vibe')`:
 
 ## Localization
 
-🇬🇧 English · 🇻🇳 Vietnamese · 🇩🇪 German
+🇬🇧 English · 🇻🇳 Vietnamese · 🇩🇪 German · 🇪🇸 Spanish
 
 ---
 

@@ -43,7 +43,7 @@ node deploy-all-commands.js
 
 ## Architecture
 
-Mep is a **plugin-based media tracking bot**. Media tracking plugins (Bluesky, Pixiv, Locket, Vibe, Meowsic) form the core identity, with utility plugins providing essential server management tools. The `core/` layer handles lifecycle, database, scheduling, i18n, error handling, and inter-plugin communication — plugins just implement a standard contract and let core do the rest.
+Mep is a **plugin-based media tracking bot**. Media tracking plugins (Bluesky, Pixiv, Locket, Vibe, Delviant) form the core identity, with utility plugins providing essential server management tools. The `core/` layer handles lifecycle, database, scheduling, i18n, error handling, and inter-plugin communication — plugins just implement a standard contract and let core do the rest.
 
 ### Startup sequence
 
@@ -74,7 +74,7 @@ On SIGTERM/SIGINT: `onDisable() → onUnload()` in reverse load order.
 | **Pixiv** | 1.0.0 | Subscribes to Pixiv artists; new artwork is auto-posted to Discord channels. Polls Pixiv AJAX API every 5 min. Max 7 subscriptions/server. |
 | **Locket** | 1.0.0 | Syncs Locket photo app moments to Discord channels. Per-user account linking, custom nicknames, avatar display. |
 | **Vibe** | 1.0.0 | Auto-reacts to music links. Tracks posts; deletes them if they fall below reaction threshold after 24 hours. Quality-gates music content. |
-| **Meowsic** | 1.0.0 | Music video library plugin. URL-only storage (Cloudinary, Vimeo). Subscribe channels to auto-posts of new tracks. Shuffle button for random playback. |
+| **Delviant** | 1.0.0 | Music video library plugin. URL-only storage (Cloudinary, Vimeo). Subscribe channels to auto-posts of new tracks. Shuffle button for random playback. |
 | **Replay** | 1.0.0 | **Auto-fixes social media embeds.** Detects TikTok, Instagram, Facebook, YouTube Shorts, Twitter/X, Bluesky, Reddit links and converts them to embed-friendly alternatives. Three-tier Facebook extraction (yt-dlp → cookies → scraping) with auto-installer. Deletes original, reposts with working embed. |
 | **Shazam** | 1.0.0 | **Music recognition.** Right-click any message with audio/video → Apps → Shazam this. Identifies tracks using Shazam API. Optional integration with Vibe to add recognized tracks to music board. |
 
@@ -409,21 +409,28 @@ Full template, patterns, and migration guide: [docs/DEVELOPER_GUIDE.md](docs/DEV
 
 ## Localization
 
-Languages: **English** (`en`), **Vietnamese** (`vi`), **German** (`de`) — per guild via `/mep config language`.
+**Supported Languages:** English (`en`), Vietnamese (`vi`), German (`de`), Spanish (`es`)
+
+Set per-guild language via `/mep config language`. Language affects all bot responses and command output.
 
 ```javascript
 const { t } = require("../core/i18n");
 
-// Simple
+// Simple translation
 await interaction.reply({ content: t(guildId, "myplugin.success") });
 
-// With variables
-await interaction.reply({ content: t(guildId, "myplugin.greeting", { name: user.username }) });
+// With variables (placeholders preserved in all languages)
+await interaction.reply({ 
+  content: t(guildId, "myplugin.greeting", { name: user.username }) 
+});
 ```
 
-- Every plugin ships `locales/en.js`, `locales/vi.js`, `locales/de.js`
+**Translation guidelines:**
+- Every plugin ships `locales/en.js`, `locales/vi.js`, `locales/de.js`, `locales/es.js`
 - Missing non-English keys fall back to `en`, then to the key itself
-- Validate all three files: `npm run validate:locales`
+- All placeholders (`{name}`, `{count}`, etc.) remain in English across all languages
+- Mep's personality stays minimal, creature-like, and low-energy in all languages
+- Validate all four files: `npm run validate:locales`
 - Voice and style guide: [docs/MEP_PERSONALITY.md](docs/MEP_PERSONALITY.md)
 
 ---

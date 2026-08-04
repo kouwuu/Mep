@@ -3,6 +3,8 @@
 const { PLATFORM_RULES } = require("../constants");
 const { getRedditVideoUrl } = require("./redditHandler");
 const { getFacebookWatchUrl, getFacebookVideoDownload } = require("./facebookHandler");
+// const { resolveThreadsUrl } = require("./threadsHandler"); // DISABLED - Not reliable
+const { getBilibiliTvDownload } = require("./bilibiliTvHandler");
 
 /**
  * Extract all matched URLs and their fixed counterparts from a message string.
@@ -43,6 +45,26 @@ async function extractMatches(content) {
           } else {
             console.warn(`[REPLAY] Could not extract Facebook video from: ${original}`);
           }
+        }
+      // DISABLED - Threads not reliable
+      // } else if (rule.async && rule.name === "Threads") {
+      //   // Resolve /share/ redirect links to their canonical post URL
+      //   // first, then swap the domain for the vxthreads proxy.
+      //   const canonical = await resolveThreadsUrl(original);
+      //   const fixed = canonical.replace(/(?:www\.)?threads\.(?:net|com)/, "vxthreads.net");
+      //   results.push({ original, fixed, name: rule.name });
+      } else if (rule.async && rule.name === "Bilibili TV") {
+        // No link-proxy fixer exists for bilibili.tv, so download the
+        // video directly via yt-dlp instead. Premium/gated episodes
+        // fail extraction and are intentionally NOT pushed to results —
+        // that leaves the original message (and its native Discord
+        // preview) untouched rather than deleting it with nothing to
+        // replace it.
+        const direct = await getBilibiliTvDownload(original);
+        if (direct) {
+          results.push({ original, name: rule.name, attachment: direct, sourceUrl: original });
+        } else {
+          console.warn(`[REPLAY] Could not download bilibili.tv video (likely premium-gated): ${original}`);
         }
       } else if (rule.fix) {
         const fixed = rule.fix(original);

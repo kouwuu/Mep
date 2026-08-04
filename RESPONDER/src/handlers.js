@@ -31,6 +31,22 @@ function denyNotAdmin(interaction, guildId) {
   });
 }
 
+function getMaxResponders(guildOwnerId) {
+  // TODO: Add premium membership check here when implemented
+  // For now: Free = 3, Premium = 15, Dev = 50
+  if (isBotDeveloper(guildOwnerId)) {
+    return C.MAX_RESPONDERS_DEV;
+  }
+  // When premium system is added:
+  // if (isPremiumGuild(guildId)) return C.MAX_RESPONDERS_PREMIUM;
+  return C.MAX_RESPONDERS_FREE;
+}
+
+function getUpgradeMessage(guildId, guildOwnerId) {
+  // Not needed anymore - message is merged into max_reached locale string
+  return "";
+}
+
 function matchModeLabel(mode) {
   return { exact: "exact", contains: "contains", startswith: "startswith" }[mode] || mode;
 }
@@ -99,9 +115,10 @@ async function handleAdd(interaction, guildId) {
   const trigger = interaction.options.getString("trigger").trim();
   const matchmode = interaction.options.getString("matchmode");
 
-  if (dbApi.countResponders(guildId) >= C.MAX_RESPONDERS_PER_GUILD) {
+  const maxResponders = getMaxResponders(interaction.guild.ownerId);
+  if (dbApi.countResponders(guildId) >= maxResponders) {
     return interaction.reply({
-      content: t(guildId, "responder.error.max_reached", { max: C.MAX_RESPONDERS_PER_GUILD }),
+      content: t(guildId, "responder.error.max_reached", { max: maxResponders, premium: C.MAX_RESPONDERS_PREMIUM }),
       ephemeral: true,
     });
   }
@@ -336,9 +353,10 @@ async function handleModalSubmit(interaction) {
     const trigger = decodeURIComponent(fullParts.slice(3).join(":"));
     const reply = interaction.fields.getTextInputValue("reply").trim();
 
-    if (dbApi.countResponders(guildId) >= C.MAX_RESPONDERS_PER_GUILD) {
+    const maxResponders = getMaxResponders(interaction.guild.ownerId);
+    if (dbApi.countResponders(guildId) >= maxResponders) {
       return interaction.reply({
-        content: t(guildId, "responder.error.max_reached", { max: C.MAX_RESPONDERS_PER_GUILD }),
+        content: t(guildId, "responder.error.max_reached", { max: maxResponders, premium: C.MAX_RESPONDERS_PREMIUM }),
         ephemeral: true,
       });
     }

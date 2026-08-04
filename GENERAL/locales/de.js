@@ -29,14 +29,6 @@ module.exports = {
             "Verwende `/mep config`, um die Sprache und Zeitzone des Servers zu ändern.\n\nAktuell werden Englisch, Vietnamesisch und Deutsch unterstützt.",
         },
 
-        locket: {
-          label: "Locket einrichten",
-          desc: "Fotos aus Locket automatisch posten",
-          emoji: "📸",
-          content:
-            "**1.** `/locket setup #kanal`\n**2.** `/locket register [gmail] [passwort]`\n**3.** Füge Locket als Freund zu Mep hinzu, dann ist alles fertig\n\nWenn neue Fotos vorhanden sind, postet Mep sie automatisch in den Kanal.\n\n**Optional:**\n• `/locket privacy`\n• `/locket nickname`\n• `/locket avatar`",
-        },
-
         autopost: {
           label: "Bluesky & Pixiv",
           desc: "Neue Beiträge automatisch posten",
@@ -46,11 +38,19 @@ module.exports = {
         },
 
         music: {
-          label: "Musikbibliothek (Meowsic)",
-          desc: "Musikvideobibliothek verwalten und abspielen",
-          emoji: "🎵",
+          label: "Delviant Playlist",
+          desc: "Delviants persönlich kuratierte Sammlung",
+          emoji: "🖤",
           content:
-            "**Musik abspielen:**\n• `/music play [titel]` — bestimmten Track abspielen\n• `/music random` — zufälligen Track (mit Shuffle-Button)\n• `/music latest` — neuesten Track abspielen\n• `/music list` — alle Tracks anzeigen\n\n**Neue Tracks automatisch posten:**\n• `/music subscribe #kanal` — neue Tracks werden in den Kanal gepostet\n• `/music unsubscribe #kanal` — Auto-Posts stoppen\n\n**Nur für Devs:**\n• `/music add [url] [titel] [künstler]` — neuen Track hinzufügen (Cloudinary/Vimeo)",
+            "**Neue Musik entdecken:**\n• `/music random` — zufälligen Track abspielen (mit Shuffle-Button)\n• `/music play [titel]` — bestimmten Track abspielen\n• `/music latest` — neueste Hinzufügung abspielen\n• `/music list` — vollständige Sammlung durchsuchen\n\n**Updates auf deinem Server erhalten:**\n• `/music subscribe #kanal` — neu kuratierte Tracks automatisch posten\n• `/music unsubscribe #kanal` — Auto-Posts stoppen\n\n**Genres:** Witch House, Electroclash, Angelcore, Darkwave, Phonk\n\nkuratiert von @delviant 🫶🏻",
+        },
+
+        userpic: {
+          label: "Userpic",
+          desc: "Benutzer-Avatare und Banner anzeigen",
+          emoji: "🖼️",
+          content:
+            "Hochauflösende Avatare und Profilbanner anzeigen.\n\n• `/avatar [benutzer]` — Avatar anzeigen (erkennt serverspezifische Avatare)\n• `/banner [benutzer]` — Profilbanner anzeigen\n\n**Funktioniert serverübergreifend** — überall ohne Mep-Installation nutzbar.",
         },
 
         eraser: {
@@ -61,12 +61,12 @@ module.exports = {
             "Nachrichten werden nach einer bestimmten Zeit automatisch gelöscht.\n\nVerwende `/eraser setup`, um es für einen Kanal zu aktivieren.",
         },
 
-        profile: {
+        card: {
           label: "Profil",
           desc: "Profil über mehrere Server mitnehmen",
           emoji: "🪪",
           content:
-            "Erstelle ein Profil, das du überall mitnehmen kannst.\n\nDu kannst Vorlieben, Favoriten, Banner und Themes anpassen.\n\nDas Profil ist auch auf anderen Servern sichtbar, solange Embed-Links erlaubt sind.\n\nVerwende `/profile view`, um das Profil zu sehen.",
+            "Erstelle ein Profil, das du überall mitnehmen kannst.\n\nDu kannst Vorlieben, Favoriten, Banner und Themes anpassen.\n\nDas Profil ist auch auf anderen Servern sichtbar, solange Embed-Links erlaubt sind.\n\nVerwende `/card view`, um das Profil zu sehen.",
         },
 
         reminder: {
@@ -74,7 +74,7 @@ module.exports = {
           desc: "Erinnerungen festlegen",
           emoji: "⏰",
           content:
-            "Wenn die Zeit gekommen ist, erinnert Mep dich.\n\nVerwende `/reminder set`, um eine Erinnerung zu erstellen.\n\nDu kannst sie täglich, monatlich oder jährlich wiederholen lassen.\n\nVerwalte sie mit `/reminder list` und `/reminder remove`.",
+            "Wenn die Zeit gekommen ist, erinnert Mep dich.\n\nVerwende `/reminder set`, um eine Erinnerung zu erstellen.\n\nDu kannst sie täglich, wöchentlich, monatlich oder jährlich wiederholen lassen.\n\nVerwalte sie mit `/reminder config`, `/reminder list` und `/reminder remove`.",
         },
 
         responder: {
@@ -101,12 +101,20 @@ module.exports = {
             "Ermöglicht allen, ihre Namenfarbe selbst auszuwählen.\n\nVerwende `/colorroles setup` im gewünschten Kanal.\n\nMep erstellt die Farbrollen und veröffentlicht die Auswahl.\n\nBei einer neuen Auswahl wird die alte Farbe automatisch entfernt, um Doppelungen zu vermeiden.",
         },
 
+        replay: {
+          label: "Replay",
+          desc: "Media-Links automatisch einbetten",
+          emoji: "🔄",
+          content:
+            "Wenn du Media-Links postest, konvertiert Mep sie automatisch in einbettbare Versionen.\n\n**Unterstützte Plattformen:**\n• TikTok, Instagram, Facebook\n• YouTube Shorts, Twitter/X\n• Threads, Pixiv, Pinterest\n• Bilibili\n\nKeine Befehle nötig — füge einfach einen Link ein und Mep kümmert sich darum.",
+        },
+
         assistant: {
           label: "@Mep",
           desc: "Mep um Dinge fragen",
           emoji: "😼",
           content:
-            "Wenn du **der Chef** von Mep bist, reicht ein @mep aus, um:\n\n• Bilder zu analysieren\n• den letzten Chat zusammenzufassen\n• Fragen zu beantworten\n• zu plaudern\n\nSchreib einfach @mep und sage, was du machen willst.",
+            "@mep erwähnen, um:\n\n• Bilder zu analysieren\n• den letzten Chat zusammenzufassen\n• Fragen zu beantworten\n• zu plaudern\n\nkostenlos: einmal alle 6 Stunden\nUnterstützer: unbegrenzt",
         },
 
         emojiThief: {

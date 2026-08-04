@@ -23,7 +23,8 @@ module.exports = [
             .addChoices(
               { name: "🇬🇧 English",    value: "en" },
               { name: "🇻🇳 Vietnamese", value: "vi" },
-              { name: "🇩🇪 German",     value: "de" }
+              { name: "🇩🇪 German",     value: "de" },
+              { name: "🇪🇸 Spanish",    value: "es" }
             )
             .setRequired(false)
         )

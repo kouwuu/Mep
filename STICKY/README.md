@@ -43,6 +43,12 @@ sticky_messages (
 
 One row per channel (`channel_id` is UNIQUE) — creating a new sticky in a channel that already has one just replaces it.
 
+## Localization
+
+🇬🇧 English · 🇻🇳 Vietnamese · 🇩🇪 German · 🇪🇸 Spanish
+
+---
+
 ## Setup checklist
 
 1. Drop this folder into your plugins directory as `Sticky/`.

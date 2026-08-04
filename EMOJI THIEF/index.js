@@ -1,5 +1,5 @@
 const { errorHandler } = require("../core/errorHandler");
-const { handleGetAsset } = require("./src/handler");
+const { handleGetAsset, handleButton } = require("./src/handler");
 const { COMMAND_NAME } = require("./src/constants");
 
 let _interactionListener = null;
@@ -20,11 +20,19 @@ module.exports = {
   async onEnable(client) {
     _interactionListener = (interaction) => {
       return errorHandler.withBoundary(
-        { plugin: "EmojiThief", command: interaction.commandName },
+        { plugin: "EmojiThief", command: interaction.commandName || interaction.customId },
         async () => {
-          if (!interaction.isMessageContextMenuCommand()) return;
-          if (interaction.commandName !== COMMAND_NAME) return;
-          await handleGetAsset(interaction);
+          // Handle context menu command
+          if (interaction.isMessageContextMenuCommand() && interaction.commandName === COMMAND_NAME) {
+            await handleGetAsset(interaction);
+            return;
+          }
+          
+          // Handle pagination buttons
+          if (interaction.isButton() && interaction.customId.startsWith('emoji_')) {
+            await handleButton(interaction);
+            return;
+          }
         }
       );
     };

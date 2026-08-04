@@ -4,8 +4,9 @@ module.exports = {
       admin_only: "chỉ admin thôi",
       none: "chưa có gì ở đây",
       gone: "cái đó biến mất rồi",
-      max_reached: "tối đa {{max}} responder. xóa cái khác trước"
+      max_reached: "🐈 bạn đã chạm giới hạn {{max}} responder — xóa một responder hoặc nâng cấp lên premium để có {{premium}} responder",
     },
+
     add: {
       done: 'đang theo dõi "{{trigger}}" rồi'
     },

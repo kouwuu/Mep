@@ -54,10 +54,14 @@ for (const [expName, files] of exportsMap.entries()) {
         if (files.includes(file)) continue;
         
         const content = fs.readFileSync(file, 'utf8');
-        const regex = new RegExp(`\\b${expName}\\b`);
-        if (regex.test(content)) {
-            usedElsewhere = true;
-            break;
+        try {
+            const regex = new RegExp(`\\b${expName}\\b`);
+            if (regex.test(content)) {
+                usedElsewhere = true;
+                break;
+            }
+        } catch (e) {
+            // Ignore invalid regexes
         }
     }
     if (!usedElsewhere) {

@@ -455,14 +455,28 @@ const DEFAULTS = {
 
   maxTokens: 256,
 
-  premiumSummaryMaxTokens: 300,  // Kept for compatibility
+  premiumSummaryMaxTokens: 550,  // Bumped from 300 — was too tight for SUMMARY_PROMPT's level of detail
 
   temperature: 1.0,
 
   contextSize: 15,
 
-  // Discord API limit is 100 messages per fetch
+  // Discord API limit is 100 messages per fetch — this is the per-request
+  // batch size, not a total cap. See summaryMaxMessages/summaryMaxMessagesFiltered
+  // below for the paginated totals.
   summaryContextSize: 100,
+
+  // Total messages the summarizer will page through (across multiple
+  // 100-message fetches) for an unfiltered "summarize this channel" request.
+  // Higher = better coverage but more tokens/latency per summary call.
+  summaryMaxMessages: 300,
+
+  // Total messages to page through when a time or user filter is applied
+  // (e.g. "last 2 hours", "what did @alex say"). Can be higher than the
+  // unfiltered cap because pagination stops as soon as the time cutoff is
+  // reached — this just guards against runaway fetches in a very active
+  // channel where the cutoff is never hit.
+  summaryMaxMessagesFiltered: 500,
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -471,7 +485,23 @@ const DEFAULTS = {
 
 const COOLDOWNS = {
   global: 5_000,
+
+  // Summaries are the expensive path (paginated fetches + a much larger
+  // prompt) — this is a per-user, per-guild cooldown, separate from the
+  // cheap global reply cooldown above. Premium-role holders bypass this
+  // entirely (see PREMIUM_ROLE_ID below).
+  summary: 6 * 60 * 60 * 1000, // 6 hours
 };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Premium gate
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Role ID that bypasses the summary cooldown entirely. How this role gets
+// assigned (Patreon/Ko-fi integration, manual grant, a Stripe webhook,
+// whatever) is outside this bot's scope — this just checks for the role.
+// Leave unset (no PREMIUM_ROLE_ID env var) to disable the bypass for everyone.
+const PREMIUM_ROLE_ID = process.env.PREMIUM_ROLE_ID || null;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Prompt Builders
@@ -494,6 +524,8 @@ module.exports = {
   DEFAULTS,
 
   COOLDOWNS,
+
+  PREMIUM_ROLE_ID,
 
   buildSystemPrompt,
 };

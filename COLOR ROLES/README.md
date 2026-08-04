@@ -28,6 +28,10 @@ original "remove your reaction to remove the role" behavior.
 - `color_roles_map` — color key → created role ID, per guild.
 - `color_roles_user` — each user's currently active color + which message/emoji granted it.
 
+## Localization
+
+🇬🇧 English · 🇻🇳 Vietnamese · 🇩🇪 German · 🇪🇸 Spanish
+
 ## Notes / things to double check before shipping
 
 - **Discord intents/partials**: `messageReactionAdd`/`Remove` need

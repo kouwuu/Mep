@@ -1,6 +1,7 @@
 "use strict";
 
 const database = require("./database");
+const { isExempt } = require("../../core/permissions");
 const { LOVEIT_EMOJI_ID, LOVEIT_EMOJI_NAME, MIN_REACTIONS, MUSIC_PATTERNS } = require("../constants");
 
 /**
@@ -12,10 +13,23 @@ function hasMusicLink(content) {
 
 /**
  * React to a new message if it contains a music link.
+ * Premium-only feature: only track music posts in premium servers.
  */
 async function onMessage(client, message) {
   if (message.author.bot) return;
   if (!message.guild) return;
+  
+  // Premium-only feature: check if guild owner is a supporter/booster or bot developer
+  const { isExempt } = require("../../core/permissions");
+  const guild = message.guild;
+  
+  // Check if server owner is premium (booster/has premium role) or bot developer
+  const owner = await guild.members.fetch(guild.ownerId).catch(() => null);
+  if (!owner || !isExempt(owner)) {
+    // Not premium - skip
+    return;
+  }
+  
   if (!hasMusicLink(message.content)) return;
 
   try {

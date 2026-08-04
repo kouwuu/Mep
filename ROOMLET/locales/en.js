@@ -7,7 +7,7 @@ module.exports = {
     invalidIdentifier:"couldn't parse that identifier",
     categoryNotFound: "couldn't find that category on Roomlet — double-check the slug",
     creatorNotFound:  "couldn't find that creator on Roomlet — double-check the username",
-    capReached:       "this server is at the {max} subscription limit — unsubscribe from one first",
+    capReached:       "🐈 you've hit the {max} subscription limit — remove one or upgrade to premium for unlimited",
     alreadySubscribed:"already watching **{name}** in {channel}",
     subscribeTitle:   "📸 Roomlet Subscription Added",
     subscribeDesc:    "Now watching {type} {name} — new collections will appear in {channel}",

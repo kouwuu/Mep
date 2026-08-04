@@ -17,10 +17,6 @@ const TOPICS = [
     color: "#99AAB5",
   },
   {
-    id: "locket",
-    color: "#F4A460",
-  },
-  {
     id: "autopost",
     color: "#00B0FF",
   },
@@ -29,11 +25,15 @@ const TOPICS = [
     color: "#FF69B4",
   },
   {
+    id: "userpic",
+    color: "#5865F2",
+  },
+  {
     id: "eraser",
     color: "#95A5A6",
   },
   {
-    id: "profile",
+    id: "card",
     color: "#7289DA",
   },
   {

@@ -17,7 +17,7 @@ const {
   verifyCreator,
 } = require("./roomletApi");
 
-const MAX_SUBSCRIPTIONS_FREE = 10;
+const MAX_SUBSCRIPTIONS_FREE = 7;
 const ROOMLET_PURPLE = 0x8B5CF6;
 
 /**
@@ -39,7 +39,16 @@ async function handleSubscribe(interaction) {
     return interaction.reply({ content: t(guildId, "roomlet.adminOnly"), ephemeral: true });
   }
 
-  await interaction.deferReply({ ephemeral: true });
+  try {
+    await interaction.deferReply({ ephemeral: true });
+  } catch (deferErr) {
+    console.error("[Roomlet] Failed to defer subscribe interaction:", deferErr.message);
+    try {
+      return await interaction.reply({ content: t(guildId, "core.error"), ephemeral: true });
+    } catch {
+      return; // Already responded or interaction expired
+    }
+  }
 
   const subType    = interaction.options.getString("type");
   const identifier = interaction.options.getString("identifier");
@@ -137,7 +146,16 @@ async function handleUnsubscribe(interaction) {
     return interaction.reply({ content: t(guildId, "roomlet.adminOnly"), ephemeral: true });
   }
 
-  await interaction.deferReply({ ephemeral: true });
+  try {
+    await interaction.deferReply({ ephemeral: true });
+  } catch (deferErr) {
+    console.error("[Roomlet] Failed to defer unsubscribe interaction:", deferErr.message);
+    try {
+      return await interaction.reply({ content: t(guildId, "core.error"), ephemeral: true });
+    } catch {
+      return; // Already responded or interaction expired
+    }
+  }
 
   const subType    = interaction.options.getString("type");
   const identifier = interaction.options.getString("identifier");
@@ -210,6 +228,83 @@ async function handleList(interaction) {
   return interaction.reply({ embeds: [embed], ephemeral: true });
 }
 
+// ── /roomlet debug ────────────────────────────────────────────────────────────
+
+async function handleDebug(interaction) {
+  const guildId = interaction.guildId;
+  const member  = interaction.member;
+
+  if (!isAdmin(member)) {
+    return interaction.reply({ content: t(guildId, "roomlet.adminOnly"), ephemeral: true });
+  }
+
+  try {
+    await interaction.deferReply({ ephemeral: true });
+  } catch (deferErr) {
+    console.error("[Roomlet] Failed to defer debug interaction:", deferErr.message);
+    try {
+      return await interaction.reply({ content: t(guildId, "core.error"), ephemeral: true });
+    } catch {
+      return;
+    }
+  }
+
+  const subType    = interaction.options.getString("type");
+  const identifier = interaction.options.getString("identifier");
+  const shouldReset = interaction.options.getBoolean("reset") || false;
+
+  // Extract identifier based on type
+  let cleanId;
+  if (subType === "category") {
+    cleanId = extractCategory(identifier);
+  } else if (subType === "creator") {
+    cleanId = extractCreator(identifier);
+  } else {
+    return interaction.editReply({ content: t(guildId, "roomlet.invalidType") });
+  }
+
+  if (!cleanId) {
+    return interaction.editReply({ content: t(guildId, "roomlet.invalidIdentifier") });
+  }
+
+  const existing = db.getSubscription({ guildId, subType, identifier: cleanId });
+  if (!existing) {
+    return interaction.editReply({ content: t(guildId, "roomlet.notSubscribed") });
+  }
+
+  // If reset requested, clear the last_item_id
+  if (shouldReset) {
+    db.updateLastItemId({
+      guildId,
+      subType,
+      identifier: cleanId,
+      lastItemId: null,
+    });
+  }
+
+  const statusEmbed = new EmbedBuilder()
+    .setColor(shouldReset ? 0x10B981 : ROOMLET_PURPLE) // green if reset, purple otherwise
+    .setTitle("🔍 Roomlet Subscription Debug")
+    .addFields(
+      { name: "Type", value: subType === "category" ? "📁 Category" : "👤 Creator", inline: true },
+      { name: "Identifier", value: cleanId, inline: true },
+      { name: "Display Name", value: existing.display_name || "N/A", inline: true },
+      { name: "Channel", value: `<#${existing.channel_id}>`, inline: true },
+      { name: "Last Item ID", value: existing.last_item_id || "Not set (first run)", inline: false },
+      { 
+        name: "Status", 
+        value: shouldReset 
+          ? "✅ **Reset successful!** Next poll cycle will fetch and post recent items."
+          : "ℹ️ Tracking active. Use `reset: True` to clear and re-fetch.",
+        inline: false 
+      }
+    )
+    .setFooter({ text: "Next poll cycle will check for new items" })
+    .setTimestamp();
+
+  return interaction.editReply({ embeds: [statusEmbed] });
+}
+
 // ── Router ────────────────────────────────────────────────────────────────────
 
 async function handleInteraction(interaction) {
@@ -218,6 +313,7 @@ async function handleInteraction(interaction) {
     case "subscribe":    return handleSubscribe(interaction);
     case "unsubscribe":  return handleUnsubscribe(interaction);
     case "list":         return handleList(interaction);
+    case "debug":        return handleDebug(interaction);
     default:
       return interaction.reply({ content: "Unknown subcommand.", ephemeral: true });
   }

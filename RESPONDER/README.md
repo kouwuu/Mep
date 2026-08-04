@@ -25,7 +25,7 @@ Teach Mep custom auto-replies. When a message matches a trigger, Mep replies aut
 
 ## Localization
 
-🇬🇧 English · 🇻🇳 Vietnamese · 🇩🇪 German
+🇬🇧 English · 🇻🇳 Vietnamese · 🇩🇪 German · 🇪🇸 Spanish
 
 ---
 

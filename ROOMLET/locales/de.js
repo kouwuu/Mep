@@ -7,7 +7,7 @@ module.exports = {
     invalidIdentifier:"konnte diese Kennung nicht parsen",
     categoryNotFound: "konnte diese Kategorie auf Roomlet nicht finden — überprüfe den Slug",
     creatorNotFound:  "konnte diesen Ersteller auf Roomlet nicht finden — überprüfe den Benutzernamen",
-    capReached:       "dieser Server hat das Limit von {max} Abonnements erreicht — entferne zuerst eines",
+    capReached:       "🐈 du hast das Limit von {max} Abonnements erreicht — entferne eines oder upgrade zu Premium für unbegrenzte",
     alreadySubscribed:"beobachte bereits **{name}** in {channel}",
     subscribeTitle:   "📸 Roomlet-Abonnement hinzugefügt",
     subscribeDesc:    "Beobachte jetzt {type} {name} — neue Sammlungen erscheinen in {channel}",

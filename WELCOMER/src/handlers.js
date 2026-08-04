@@ -1,8 +1,8 @@
 // Welcomer/src/handlers.js
 
 const { t } = require("../../core/i18n");
-const { isAdmin, isBotDeveloper } = require("../../core/permissions");
-const { MAX_MESSAGES_DEV, MAX_MESSAGES_NORMAL } = require("../constants");
+const { isAdmin, isBotDeveloper, isExempt } = require("../../core/permissions");
+const { MAX_MESSAGES_FREE, MAX_MESSAGES_PREMIUM, MAX_MESSAGES_DEV } = require("../constants");
 const dbApi = require("./database");
 
 /**
@@ -15,8 +15,25 @@ function buildWelcomeMessage(userId, messageTemplate) {
   return messageTemplate.replace(/{user}/g, userMention);
 }
 
-function getMaxMessages(guildOwnerId) {
-  return isBotDeveloper(guildOwnerId) ? MAX_MESSAGES_DEV : MAX_MESSAGES_NORMAL;
+/**
+ * Get max messages allowed for this guild.
+ * @param {string} guildOwnerId - Guild owner's Discord ID
+ * @param {import("discord.js").GuildMember} [member] - Optional member to check premium status
+ * @returns {number} Maximum allowed messages
+ */
+function getMaxMessages(guildOwnerId, member = null) {
+  // Bot developers get dev limit
+  if (isBotDeveloper(guildOwnerId)) {
+    return MAX_MESSAGES_DEV;
+  }
+  
+  // Premium users (boosters/admins with premium role) get premium limit
+  if (member && isExempt(member)) {
+    return MAX_MESSAGES_PREMIUM;
+  }
+  
+  // Everyone else gets free limit
+  return MAX_MESSAGES_FREE;
 }
 
 async function handleInteraction(interaction) {
@@ -55,15 +72,20 @@ async function handleInteraction(interaction) {
 
   if (sub === "add") {
     const message = interaction.options.getString("message");
-    const maxMessages = getMaxMessages(interaction.guild.ownerId);
+    const maxMessages = getMaxMessages(interaction.guild.ownerId, interaction.member);
     const currentCount = dbApi.countMessages(interaction.guildId);
 
     if (currentCount >= maxMessages) {
-      const devNote = !isBotDeveloper(interaction.guild.ownerId) 
-        ? "\n💎 *Dev servers can have up to 10 messages*" 
-        : "";
+      const isPremium = isExempt(interaction.member);
+      const isDev = isBotDeveloper(interaction.guild.ownerId);
+      
+      let upgradeNote = "";
+      if (!isDev && !isPremium) {
+        upgradeNote = `\n\n✨ **Supporters get up to ${MAX_MESSAGES_PREMIUM} messages!**`;
+      }
+      
       return interaction.reply({
-        content: `⚠️ You've reached the maximum of **${maxMessages}** welcome message${maxMessages > 1 ? 's' : ''}. Remove one first with \`/welcomer remove\`.${devNote}`,
+        content: `⚠️ You've reached the maximum of **${maxMessages}** welcome message${maxMessages > 1 ? 's' : ''}. Remove one first with \`/welcomer remove\`.${upgradeNote}`,
         ephemeral: true,
       });
     }
@@ -104,7 +126,7 @@ async function handleInteraction(interaction) {
 
   if (sub === "list") {
     const messages = dbApi.getMessages(interaction.guildId);
-    const maxMessages = getMaxMessages(interaction.guild.ownerId);
+    const maxMessages = getMaxMessages(interaction.guild.ownerId, interaction.member);
     const config = dbApi.getConfig(interaction.guildId);
 
     if (!messages.length) {
@@ -122,12 +144,16 @@ async function handleInteraction(interaction) {
       ? `📢 Channel: <#${config.channel_id}>\n\n`
       : `⚠️ **No channel set!** Use \`/welcomer channel\` to enable.\n\n`;
 
-    const devNote = !isBotDeveloper(interaction.guild.ownerId) && maxMessages < MAX_MESSAGES_DEV
-      ? `\n\n💎 *Dev servers can have up to ${MAX_MESSAGES_DEV} messages*`
-      : '';
+    const isPremium = isExempt(interaction.member);
+    const isDev = isBotDeveloper(interaction.guild.ownerId);
+    
+    let tierNote = '';
+    if (!isDev && !isPremium && maxMessages < MAX_MESSAGES_PREMIUM) {
+      tierNote = `\n\n✨ *Supporters get up to ${MAX_MESSAGES_PREMIUM} messages*`;
+    }
 
     return interaction.reply({
-      content: `📝 **Welcome Messages** (${messages.length}/${maxMessages})\n${channelInfo}${list}${devNote}`,
+      content: `📝 **Welcome Messages** (${messages.length}/${maxMessages})\n${channelInfo}${list}${tierNote}`,
       ephemeral: true,
     });
   }

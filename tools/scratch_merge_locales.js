@@ -7,7 +7,6 @@ const locales = ['en', 'de', 'vi'];
 const pluginMap = {
   persona: 'ASSISTANT',
   confess: 'CONFESS',
-  decree: 'DECREE',
   locket: 'LOCKET',
   reminder: 'REMINDER',
   profile: 'PROFILE',

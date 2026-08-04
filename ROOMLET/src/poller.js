@@ -118,8 +118,11 @@ let _client = null;
 async function pollOnce() {
   if (!_client) return;
 
+  const startTime = Date.now();
   const subscriptions = db.getAllSubscriptions();
   if (!subscriptions.length) return;
+
+  console.log(`[Roomlet] Starting poll cycle for ${subscriptions.length} subscriptions...`);
 
   // Group by (sub_type, identifier) so we only call the API once per unique subscription
   /** @type {Map<string, typeof subscriptions>} */
@@ -134,7 +137,7 @@ async function pollOnce() {
     const [subType, identifier] = key.split(":");
 
     try {
-      const options = { limit: 20 };
+      const options = { limit: 20, bustCache: true }; // Force fresh data
       if (subType === "category") {
         options.category = identifier;
       } else if (subType === "creator") {
@@ -148,7 +151,19 @@ async function pollOnce() {
         const lastItemId = sub.last_item_id ?? null;
 
         // Get the Discord channel
-        const channel = await _client.channels.fetch(sub.channel_id).catch(() => null);
+        let channel = null;
+        try {
+          channel = await _client.channels.fetch(sub.channel_id);
+        } catch (fetchErr) {
+          // Handle connection timeouts and other network errors gracefully
+          if (fetchErr.code === 'UND_ERR_CONNECT_TIMEOUT' || fetchErr.name === 'ConnectTimeoutError') {
+            console.warn(`[Roomlet] Connection timeout for channel ${sub.channel_id}, will retry next cycle`);
+          } else {
+            console.warn(`[Roomlet] Failed to fetch channel ${sub.channel_id}:`, fetchErr.message);
+          }
+          continue;
+        }
+        
         if (!channel) {
           console.warn(`[Roomlet] Channel ${sub.channel_id} not found, skipping`);
           continue;
@@ -157,6 +172,7 @@ async function pollOnce() {
         // First run — post initial recent items
         if (!lastItemId) {
           const toPost = items.slice(0, INITIAL_ITEMS).reverse(); // oldest first
+          let successfulPosts = 0;
 
           for (const item of toPost) {
             // NSFW filtering
@@ -167,32 +183,53 @@ async function pollOnce() {
 
             const label = `**${item.creator.display_name}** shared a new collection on Roomlet`;
             const embeds = buildCollectionEmbeds(item);
-            await channel.send({ content: label, embeds });
+            
+            try {
+              await channel.send({ content: label, embeds });
+              successfulPosts++;
+              console.log(`[Roomlet] ✅ Posted: ${item.title} (${item.id})`);
+            } catch (sendErr) {
+              console.error(`[Roomlet] ❌ Failed to send "${item.title}" to channel ${sub.channel_id}:`, sendErr.message);
+              // If we can't send even one message, something is seriously wrong
+              // Don't update tracking so we'll retry next cycle
+              if (successfulPosts === 0) {
+                console.error(`[Roomlet] No posts succeeded, will retry next cycle`);
+                continue; // Skip to next subscription
+              }
+            }
+            
             await sleep(POST_DELAY_MS);
           }
 
-          // Set the latest item ID as seed
-          db.updateLastItemId({
-            guildId: sub.guild_id,
-            subType: sub.sub_type,
-            identifier: sub.identifier,
-            lastItemId: items[0].id,
-          });
-          console.log(`[Roomlet] Posted ${toPost.length} initial items for guild=${sub.guild_id} ${key}`);
+          // Only update tracking if we successfully posted at least one item
+          if (successfulPosts > 0) {
+            db.updateLastItemId({
+              guildId: sub.guild_id,
+              subType: sub.sub_type,
+              identifier: sub.identifier,
+              lastItemId: items[0].id,
+            });
+            console.log(`[Roomlet] Posted ${successfulPosts}/${toPost.length} initial items for guild=${sub.guild_id} ${key}`);
+          } else {
+            console.warn(`[Roomlet] Failed to post any items for guild=${sub.guild_id} ${key}, will retry next cycle`);
+          }
           continue;
         }
 
-        // Find items newer than the last seen (items are newest-first)
-        const newItems = [];
-        for (const item of items) {
-          if (item.id === lastItemId) break;
-          newItems.push(item);
-        }
+        // Find items newer than the last seen by comparing IDs in the full list
+        // NOTE: We rely on ID comparison instead of breaking early to handle
+        // cases where items might appear out of order in the feed.
+        const lastSeenIndex = items.findIndex(item => item.id === lastItemId);
+        const newItems = lastSeenIndex === -1 
+          ? items // Last seen ID not found — treat all as new (likely very old subscription)
+          : items.slice(0, lastSeenIndex); // Get all items before the last seen
 
         if (!newItems.length) continue;
 
         // Reverse so we deliver oldest→newest, cap to burst limit
         const toDeliver = newItems.reverse().slice(-MAX_BURST);
+        let successfulPosts = 0;
+        let lastPostedId = null;
 
         for (const item of toDeliver) {
           // NSFW filtering
@@ -203,28 +240,52 @@ async function pollOnce() {
 
           const label = `**${item.creator.display_name}** shared a new collection on Roomlet`;
           const embeds = buildCollectionEmbeds(item);
-          await channel.send({ content: label, embeds });
+          
+          try {
+            await channel.send({ content: label, embeds });
+            successfulPosts++;
+            lastPostedId = item.id;
+            console.log(`[Roomlet] ✅ Posted: ${item.title} (${item.id})`);
+          } catch (sendErr) {
+            console.error(`[Roomlet] ❌ Failed to send "${item.title}" to channel ${sub.channel_id}:`, sendErr.message);
+            // Stop trying if we hit connection errors
+            break;
+          }
+          
           await sleep(POST_DELAY_MS);
         }
 
-        // Persist the newest ID we posted
-        const newestId = toDeliver[toDeliver.length - 1].id;
-        db.updateLastItemId({
-          guildId: sub.guild_id,
-          subType: sub.sub_type,
-          identifier: sub.identifier,
-          lastItemId: newestId,
-        });
+        // Update tracking to the newest successfully posted item, or the newest in feed if we posted at least one
+        if (successfulPosts > 0) {
+          // Track the newest item from the feed, not just what we posted
+          // This prevents re-posting items we filtered (NSFW, etc.)
+          const newestId = items[0].id;
+          db.updateLastItemId({
+            guildId: sub.guild_id,
+            subType: sub.sub_type,
+            identifier: sub.identifier,
+            lastItemId: newestId,
+          });
 
-        console.log(
-          `[Roomlet] guild=${sub.guild_id} ${key} posted ${toDeliver.length} item(s)`
-        );
+          console.log(
+            `[Roomlet] guild=${sub.guild_id} ${key} posted ${successfulPosts} item(s), tracking up to ${newestId}`
+          );
+        } else {
+          console.warn(`[Roomlet] guild=${sub.guild_id} ${key} failed to post any items, keeping old tracking`);
+        }
       }
 
       await sleep(1500); // polite gap between subscriptions
     } catch (err) {
       console.error(`[Roomlet] Poll error for ${key}:`, err.message);
     }
+  }
+  
+  const duration = Date.now() - startTime;
+  if (duration > 30000) {
+    console.warn(`⚠️ [Roomlet] Slow poll cycle: ${(duration / 1000).toFixed(1)}s`);
+  } else {
+    console.log(`[Roomlet] Poll cycle completed in ${(duration / 1000).toFixed(1)}s`);
   }
 }
 

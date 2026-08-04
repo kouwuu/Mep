@@ -52,7 +52,7 @@ The `filter_nsfw` option allows you to control whether R-18/NSFW content should 
 
 ## Localization
 
-🇬🇧 English · 🇻🇳 Vietnamese · 🇩🇪 German
+🇬🇧 English · 🇻🇳 Vietnamese · 🇩🇪 German · 🇪🇸 Spanish
 
 ---
 

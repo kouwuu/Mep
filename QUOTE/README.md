@@ -38,6 +38,12 @@ Customization state (`text`, `author`, source image buffer, and current option p
 - Register the context menu command like any other command — add `"./Quote/src/commands.js"` to `COMMAND_FILES` in `deploy-all-commands.js` and to `index.js`'s `autoDeploy()`.
 - No database, no migrations — nothing to wire into `PluginDatabase`.
 
+## Localization
+
+🇬🇧 English · 🇻🇳 Vietnamese · 🇩🇪 German · 🇪🇸 Spanish
+
+---
+
 ## Possible follow-ups (not built)
 
 - A `default preset` per-server setting (persisted via `guildSettings`) so a community can set their own house style.

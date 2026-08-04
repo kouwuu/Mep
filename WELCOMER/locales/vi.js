@@ -2,6 +2,6 @@
 
 module.exports = {
   welcomer: {
-    no_permission: "Bạn cần quyền **Manage Server** để cấu hình welcomer."
+    no_permission: "cần quyền **Manage Server** để edit cái này."
   }
 };

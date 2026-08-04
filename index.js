@@ -180,7 +180,10 @@ async function autoDeploy() {
   }
 
   try {
-    const rest = new REST({ version: "10" }).setToken(token);
+    const rest = new REST({ 
+      version: "10",
+      timeout: 30000, // 30 seconds, matches client timeout
+    }).setToken(token);
     await rest.put(Routes.applicationCommands(clientId), { body: allCommands });
     console.log(`[DEPLOY] ✓ ${allCommands.length} command(s) deployed (discovered in ${durationMs}ms).`);
   } catch (err) {
@@ -202,12 +205,33 @@ const client = new Client({
   // Required for ColorRoles: reactions on messages sent before the last bot
   // restart won't fire events unless these partials are enabled.
   partials: [Partials.Message, Partials.Reaction, Partials.User],
+  // Increase REST timeout to handle slow network connections (default: 10s)
+  rest: {
+    timeout: 30000, // 30 seconds
+  },
 });
 
 client.setMaxListeners(30);
 
 client.once(Events.ClientReady, async () => {
   monitoring.info("Bot ready", { user: client.user.tag, guilds: client.guilds.cache.size });
+  
+  // Wait for shards to be fully ready before setting presence
+  await new Promise(resolve => setTimeout(resolve, 1000));
+  
+  // Set bot status to Do Not Disturb with custom status
+  try {
+    client.user.setPresence({
+      status: 'dnd', // 'online', 'idle', 'dnd', 'invisible'
+      activities: [{
+        name: 'paleheart – rivoices 🤍', // Custom status message
+        type: 2 // 0 = Playing, 1 = Streaming, 2 = Listening, 3 = Watching, 5 = Competing
+      }]
+    });
+  } catch (presenceErr) {
+    console.warn('[Bot] Could not set presence:', presenceErr.message);
+  }
+  
   await errorHandler.withBoundary({ phase: "boot", plugin: "core" }, async () => {
     // Initialize global guild settings (language, timezone, behavior) before plugins
     await guildSettings.initialize();

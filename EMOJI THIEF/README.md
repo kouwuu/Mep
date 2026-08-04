@@ -72,6 +72,12 @@ The `commands.js` file exports a `commands` array that the deploy script picks u
 
 ---
 
+## Localization
+
+🇬🇧 English · 🇻🇳 Vietnamese · 🇩🇪 German · 🇪🇸 Spanish
+
+---
+
 ## Notes
 
 - Standard Unicode emoji (e.g. 😀) are built into the OS and cannot be downloaded — only **custom server emoji** are extractable.

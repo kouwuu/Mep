@@ -37,6 +37,14 @@ function isBotDeveloper(userId) {
  * @returns {boolean}
  */
 function isAdmin(member) {
+  if (!member || !member.permissions) return false;
+  
+  // Check if permissions has the .has() method (PermissionsBitField)
+  if (typeof member.permissions.has !== 'function') {
+    // Fallback: check if it's a plain object or string representation
+    return false;
+  }
+  
   return member.permissions.has(PermissionFlagsBits.ManageGuild);
 }
 
@@ -46,6 +54,7 @@ function isAdmin(member) {
  * @returns {boolean}
  */
 function isBooster(member) {
+  if (!member) return false;
   return member.premiumSince != null;
 }
 
@@ -56,6 +65,7 @@ function isBooster(member) {
  * @returns {boolean}
  */
 function isExempt(member) {
+  if (!member) return false;
   return isAdmin(member) || isBooster(member);
 }
 
@@ -71,7 +81,7 @@ function isExempt(member) {
  * // Continue with admin-only logic
  */
 async function requireAdmin(interaction) {
-  if (!isAdmin(interaction.member)) {
+  if (!interaction.member || !isAdmin(interaction.member)) {
     const { t } = require("./i18n");
     await interaction.reply({
       content: t(interaction.guildId, "core.adminOnly") || "❌ This command requires Manage Server permission.",

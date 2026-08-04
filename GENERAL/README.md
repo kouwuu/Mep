@@ -18,6 +18,7 @@ Core Mep configuration and help system. Provides `/mep config` for server settin
 | `en` | 🇬🇧 English |
 | `vi` | 🇻🇳 Vietnamese |
 | `de` | 🇩🇪 German |
+| `es` | 🇪🇸 Spanish |
 
 ### Supported Timezones
 
@@ -27,10 +28,10 @@ UTC+7 (Vietnam), UTC+8 (Singapore), UTC+9 (Japan/Korea), UTC+0 (London), UTC+1 (
 
 ## Help Topics
 
-The `/mep help` menu covers: config, Locket, Bluesky/Pixiv autoposting, stars, shop, movies, finds, eraser, profile, reminders, stash, assistant, and emoji thief.
+The `/mep help` menu covers: config, Locket, Bluesky/Pixiv autoposting, stars, shop, movies, finds, eraser, card, reminders, stash, assistant, and emoji thief.
 
 ---
 
 ## Localization
 
-🇬🇧 English · 🇻🇳 Vietnamese · 🇩🇪 German
+🇬🇧 English · 🇻🇳 Vietnamese · 🇩🇪 German · 🇪🇸 Spanish

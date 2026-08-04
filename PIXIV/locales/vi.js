@@ -12,5 +12,8 @@ module.exports = {
     noSubs:           "chưa có đăng ký Pixiv nào — dùng `/pixiv subscribe` để thêm",
     listTitle:        "🎨 Danh sách đăng ký Pixiv",
     listFooter:       "{count} nghệ sĩ · giới hạn {limit}",
+    profileFetchFailed: "không thể lấy thông tin nghệ sĩ: {error}",
+    illustFetchFailed:  "không thể lấy tác phẩm nghệ sĩ: {error}",
+    noWorks:            "**{name}** không có tác phẩm công khai",
   },
 };

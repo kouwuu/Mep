@@ -19,10 +19,14 @@ const axios = require("axios");
 const BASE_URL = process.env.ROOMLET_API_URL || "https://koregous.vercel.app/api/feed/latest";
 
 const CLIENT = axios.create({
-  timeout: 12_000,
+  timeout: parseInt(process.env.ROOMLET_API_TIMEOUT_MS) || 30_000, // 30s default, configurable
   headers: {
     "User-Agent": "Mep-Discord-Bot/1.0 (Roomlet plugin)",
     Accept: "application/json",
+    // Force fresh responses, bypass intermediary caches
+    "Cache-Control": "no-cache, no-store, must-revalidate",
+    "Pragma": "no-cache",
+    "Expires": "0",
   },
 });
 
@@ -125,6 +129,8 @@ function extractCreator(input) {
  * @param {string} [options.creator] - Filter by creator username
  * @param {string} [options.since] - ISO timestamp for items published after this time
  * @param {number} [options.limit=20] - Max items to return
+ * @param {boolean} [options.bustCache=false] - Add cache-busting parameter
+ * @param {number} [options._retryCount=0] - Internal retry counter
  * @returns {Promise<RoomletFeedItem[]>}
  */
 async function fetchFeed(options = {}) {
@@ -134,13 +140,37 @@ async function fetchFeed(options = {}) {
   if (options.creator) params.append("creator", options.creator);
   if (options.since) params.append("since", options.since);
   params.append("limit", String(options.limit || 20));
+  
+  // Cache busting: add timestamp to force fresh response
+  if (options.bustCache) {
+    params.append("_t", Date.now().toString());
+  }
 
   const url = params.toString() ? `${BASE_URL}?${params.toString()}` : BASE_URL;
+  const maxRetries = parseInt(process.env.ROOMLET_API_MAX_RETRIES) || 2;
+  const retryCount = options._retryCount || 0;
   
   try {
-    const { data } = await CLIENT.get(url);
+    // Add unique request ID header to bypass aggressive proxy caches
+    const requestId = `req-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    const { data } = await CLIENT.get(url, {
+      headers: {
+        "X-Request-ID": requestId,
+        "X-Cache-Bust": Date.now().toString(),
+      }
+    });
     return data.items || [];
   } catch (error) {
+    const isTimeout = error.code === 'ECONNABORTED' || error.message.includes('timeout');
+    const shouldRetry = isTimeout && retryCount < maxRetries;
+    
+    if (shouldRetry) {
+      const delay = Math.min(1000 * Math.pow(2, retryCount), 8000); // exponential backoff, max 8s
+      console.warn(`[Roomlet API] Timeout (attempt ${retryCount + 1}/${maxRetries + 1}), retrying in ${delay}ms...`);
+      await new Promise(resolve => setTimeout(resolve, delay));
+      return fetchFeed({ ...options, _retryCount: retryCount + 1 });
+    }
+    
     console.error("[Roomlet API] Fetch error:", error.message);
     throw new Error(`Failed to fetch Roomlet feed: ${error.message}`);
   }

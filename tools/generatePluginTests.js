@@ -577,7 +577,7 @@ function discoverPlugins(rootDir) {
 
   const skipDirs = [
     "node_modules", ".git", ".kiro", ".kilo", "tests", "core",
-    "data", "docs", "tools", ".github", ".idea", ".cursor", "STASH"
+    "data", "docs", "tools", ".github", ".idea", ".cursor"
   ];
 
   for (const entry of entries) {

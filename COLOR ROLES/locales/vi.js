@@ -1,5 +1,5 @@
 // ColorRoles/locales/vi.js
 module.exports = {
-  "colorroles.no_permission": "❌ Bạn cần quyền **Manage Roles** để thiết lập color roles.",
-  "colorroles.setup_done": "✅ Đã đăng embed chọn màu! Role sẽ được tạo tự động và đổi khi mọi người react.",
+  "colorroles.no_permission": "cần quyền **Manage Roles** để setup.",
+  "colorroles.setup_done": "ok rồi đó",
 };

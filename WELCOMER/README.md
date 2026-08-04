@@ -66,6 +66,12 @@ Welcomer/
 └── README.md
 ```
 
+## Localization
+
+🇬🇧 English · 🇻🇳 Vietnamese · 🇩🇪 German · 🇪🇸 Spanish
+
+---
+
 ## Don't forget
 
 ~~Add `Welcomer/src/commands.js` to your `deploy-all-commands.js` COMMAND_FILES list so the slash command actually registers.~~

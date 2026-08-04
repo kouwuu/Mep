@@ -66,23 +66,7 @@ module.exports = {
       lines: 75,
       functions: 75,
     },
-    "./SHOP/src/**/*.js": {
-      lines: 75,
-      functions: 75,
-    },
-    "./BANK/src/**/*.js": {
-      lines: 75,
-      functions: 75,
-    },
     "./PROFILE/src/**/*.js": {
-      lines: 75,
-      functions: 75,
-    },
-    "./DECREE/src/**/*.js": {
-      lines: 75,
-      functions: 75,
-    },
-    "./STASH/src/**/*.js": {
       lines: 75,
       functions: 75,
     },

@@ -65,9 +65,9 @@ Both filters can be combined.
 
 ## Localization
 
-Language is set per-guild via `/mep config language:<en|vi|de>`.
+Language is set per-guild via `/mep config language:<en|vi|de|es>`.
 
-Supported languages: **English** · **Vietnamese** · **German**
+Supported languages: **English** · **Vietnamese** · **German** · **Spanish**
 
 ---
 

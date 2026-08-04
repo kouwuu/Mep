@@ -1,15 +1,18 @@
 const { callAI }          = require("../../core/aiClient");
 const { getLanguage } = require("../../core/guildSettings");
-const { isBotDeveloper } = require("../../core/permissions");
 const {
   buildSystemPrompt,
   SUMMARY_PROMPT,
   DEFAULTS,
+  PREMIUM_ROLE_ID,
 } = require("../config");
 const {
   getConfig,
   isOnGlobalCooldown,
   markReplied,
+  isOnSummaryCooldown,
+  getSummaryCooldownRemaining,
+  markSummaryUsed,
 } = require("./state");
 
 // ── Intent detection ──────────────────────────────────────────────────────────
@@ -121,25 +124,99 @@ function detectUserIntent(message) {
 // ── Context builder ───────────────────────────────────────────────────────────
 
 /**
+ * Format a single message into a context line, optionally with rich metadata
+ * (timestamp, attachments, reaction counts) for summary calls.
+ */
+function formatMessageLine(m, channel, deepContext) {
+  const name = m.author.bot && m.author.id === channel.client.user.id
+    ? "Mep"
+    : m.member?.displayName ?? m.author.username;
+
+  let line = `${name}: ${m.content}`;
+
+  if (deepContext) {
+    const time = new Date(m.createdTimestamp).toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+    line = `[${time}] ${line}`;
+
+    if (m.attachments.size > 0) {
+      const attachTypes = [...m.attachments.values()].map(a => {
+        if (a.contentType?.startsWith('image')) return 'image';
+        if (a.contentType?.startsWith('video')) return 'video';
+        return 'file';
+      }).join(', ');
+      line += ` [attached: ${attachTypes}]`;
+    }
+
+    if (m.reactions.cache.size > 0) {
+      const reactionCount = m.reactions.cache.reduce((sum, r) => sum + r.count, 0);
+      line += ` [${reactionCount} reactions]`;
+    }
+  }
+
+  return line;
+}
+
+/**
  * Fetch recent messages and format them as conversation context.
+ *
+ * Discord's API caps a single fetch at 100 messages — `maxTotal` lets us
+ * page past that with repeated `before`-cursor fetches when more history is
+ * needed (e.g. a wide time-window or whole-channel summary request). Normal
+ * chat replies pass maxTotal === limit, so behavior there is unchanged.
+ *
  * @param {Object} channel - Discord channel
- * @param {number} limit - Number of messages to fetch
+ * @param {number} limit - Messages per Discord fetch call (hard-capped at 100)
  * @param {boolean} deepContext - Whether to fetch extended context for summaries
  * @param {Object} filters - Optional filters { timeMinutes, userId }
- * @returns {Promise<{context: string, messageCount: number, oldestTimestamp: number}>}
+ * @param {number} [maxTotal=limit] - Total messages to gather across paginated fetches
+ * @returns {Promise<{context: string, messageCount: number, oldestTimestamp: number, truncated: boolean}>}
  */
-async function fetchContext(channel, limit = DEFAULTS.contextSize, deepContext = false, filters = {}) {
+async function fetchContext(channel, limit = DEFAULTS.contextSize, deepContext = false, filters = {}, maxTotal = limit) {
   try {
-    const messages = await channel.messages.fetch({ limit });
-    let sorted = [...messages.values()].reverse(); // oldest → newest
+    const perBatch = Math.min(limit, 100); // Discord's real per-request cap
+    const target = Math.max(maxTotal, perBatch);
 
-    // Apply time-based filter if specified
+    let collected = [];   // newest → oldest as we accumulate
+    let beforeId;
+    let hitCutoff = false;
+    let exhaustedChannel = false;
+
+    while (collected.length < target) {
+      const batch = await channel.messages.fetch({
+        limit: perBatch,
+        ...(beforeId && { before: beforeId }),
+      });
+      if (batch.size === 0) { exhaustedChannel = true; break; }
+
+      const batchArr = [...batch.values()]; // newest → oldest within this batch
+      collected.push(...batchArr);
+      beforeId = batchArr[batchArr.length - 1].id;
+
+      // Stop paging once we've gone past the requested time window — no
+      // point fetching messages older than what was asked for.
+      if (filters.timeMinutes) {
+        const cutoffTime = Date.now() - (filters.timeMinutes * 60 * 1000);
+        if (batchArr[batchArr.length - 1].createdTimestamp < cutoffTime) {
+          hitCutoff = true;
+          break;
+        }
+      }
+
+      if (batch.size < perBatch) { exhaustedChannel = true; break; } // reached channel start
+    }
+
+    // We may have overshot the target on the last batch — that's fine, the
+    // time/user filters below trim it back down.
+    let sorted = collected.reverse(); // oldest → newest
+
     if (filters.timeMinutes) {
       const cutoffTime = Date.now() - (filters.timeMinutes * 60 * 1000);
       sorted = sorted.filter(m => m.createdTimestamp >= cutoffTime);
     }
 
-    // Apply user-based filter if specified
     if (filters.userId) {
       sorted = sorted.filter(m => m.author.id === filters.userId);
     }
@@ -147,51 +224,22 @@ async function fetchContext(channel, limit = DEFAULTS.contextSize, deepContext =
     const messageCount = sorted.length;
     const oldestTimestamp = sorted.length > 0 ? sorted[0].createdTimestamp : Date.now();
 
-    // Format messages with richer context for summaries
-    const contextStr = sorted.map((m) => {
-      const name = m.author.bot && m.author.id === channel.client.user.id
-        ? "Mep"
-        : m.member?.displayName ?? m.author.username;
-      
-      let line = `${name}: ${m.content}`;
-      
-      // Add metadata for summaries
-      if (deepContext) {
-        // Include timestamp for temporal context
-        const time = new Date(m.createdTimestamp).toLocaleTimeString('en-US', { 
-          hour: '2-digit', 
-          minute: '2-digit' 
-        });
-        line = `[${time}] ${line}`;
-        
-        // Note attachments
-        if (m.attachments.size > 0) {
-          const attachTypes = [...m.attachments.values()].map(a => {
-            if (a.contentType?.startsWith('image')) return 'image';
-            if (a.contentType?.startsWith('video')) return 'video';
-            return 'file';
-          }).join(', ');
-          line += ` [attached: ${attachTypes}]`;
-        }
-        
-        // Note reactions for engagement context
-        if (m.reactions.cache.size > 0) {
-          const reactionCount = m.reactions.cache.reduce((sum, r) => sum + r.count, 0);
-          line += ` [${reactionCount} reactions]`;
-        }
-      }
-      
-      return line;
-    }).join("\n");
+    const contextStr = sorted.map((m) => formatMessageLine(m, channel, deepContext)).join("\n");
+
+    // Flag when we stopped because we hit the maxTotal cap, not because we
+    // ran out of channel history or satisfied a time filter — the caller can
+    // use this to warn that the summary may not cover the full window asked for.
+    const truncated = !hitCutoff && !exhaustedChannel && collected.length >= target;
 
     return {
       context: contextStr,
       messageCount,
       oldestTimestamp,
+      truncated,
     };
   } catch (error) {
     console.error("[Assistant] Error fetching context:", error.message);
-    return { context: "", messageCount: 0, oldestTimestamp: Date.now() };
+    return { context: "", messageCount: 0, oldestTimestamp: Date.now(), truncated: false };
   }
 }
 
@@ -215,10 +263,13 @@ function buildMessages(systemPrompt, contextStr, userMessage, isSummary = false,
       }
       
       const messageCountInfo = filterInfo.messageCount ? ` (analyzing ${filterInfo.messageCount} messages)` : "";
-      
+      const truncationNote = filterInfo.truncated
+        ? " Note: this channel is very active — the fetched history may not cover the full window asked for, only the most recent portion of it."
+        : "";
+
       messages.push({
         role: "system",
-        content: `here is the ${contextDesc} in this channel${messageCountInfo} (oldest to newest):\n\n${contextStr}`,
+        content: `here is the ${contextDesc} in this channel${messageCountInfo} (oldest to newest):${truncationNote}\n\n${contextStr}`,
       });
     } else {
       messages.push({
@@ -232,10 +283,52 @@ function buildMessages(systemPrompt, contextStr, userMessage, isSummary = false,
   return messages;
 }
 
+// ── Image extraction ──────────────────────────────────────────────────────────
+
+const IMAGE_CONTENT_TYPES = /^image\/(png|jpe?g|webp|gif)/i;
+
+/**
+ * Collect image attachment URLs from a message (used for vision calls).
+ * Discord CDN URLs are public and can be passed straight to a vision model
+ * as image_url content.
+ */
+function extractImageUrls(message) {
+  if (!message?.attachments?.size) return [];
+  return [...message.attachments.values()]
+    .filter((a) => IMAGE_CONTENT_TYPES.test(a.contentType ?? ""))
+    .map((a) => a.url);
+}
+
+/**
+ * Gather images from the triggering message itself, and — if it's a reply —
+ * from the message being replied to. This covers both "@Mep look at this"
+ * (image attached directly) and "@Mep what is this" as a reply to an image.
+ */
+async function collectRelevantImages(message) {
+  const urls = extractImageUrls(message);
+
+  if (message.reference?.messageId) {
+    try {
+      const referenced = await message.channel.messages.fetch(message.reference.messageId);
+      urls.push(...extractImageUrls(referenced));
+    } catch {
+      // referenced message unavailable (deleted, no permission, etc.) — ignore
+    }
+  }
+
+  return urls;
+}
+
 // ── Trigger checks ────────────────────────────────────────────────────────────
 
 function isMentioned(message, client) {
-  return message.mentions.users.has(client.user.id);
+  // Check mentions.users collection
+  if (message.mentions.users.has(client.user.id)) return true;
+  
+  // Also check message content for mention patterns as fallback
+  // Matches <@BOT_ID> and <@!BOT_ID> (with nickname)
+  const mentionPattern = new RegExp(`<@!?${client.user.id}>`);
+  return mentionPattern.test(message.content);
 }
 
 
@@ -277,19 +370,14 @@ async function handleMessage(message, client) {
 
   // DEBUG: Log trigger status
   if (!mentioned) {
-    // Silently skip - not mentioned
+    // Debug: Check if this should have been caught
+    if (message.content.includes('@')) {
+      console.log(`[Assistant] Skipped message from ${message.author.tag} with @ but no bot mention: "${message.content.substring(0, 50)}"`);
+    }
     return;
   }
 
-  // ── Bot Developer Check: Only respond to authorized devs ───────────
-  const isDev = isBotDeveloper(message.author.id);
-  
-  if (!isDev) {
-    console.log(`[Assistant] Blocked non-dev user: ${message.author.tag} (${message.author.id})`);
-    return; // Silently ignore non-developers
-  }
-
-  console.log(`[Assistant] Triggered by DEV ${message.author.tag} (mentioned: ${mentioned})`);
+  console.log(`[Assistant] ✅ Triggered by ${message.author.tag} in #${message.channel.name} (mentioned: ${mentioned})`);
 
   // ── Global cooldown ───────────────────────────────────────────────
   if (isOnGlobalCooldown(guildId)) return;
@@ -314,7 +402,24 @@ async function handleMessage(message, client) {
     const isSummary = detectSummaryIntent(userContent);
     const timeMinutes = detectTimeIntent(userContent);
     const targetUserId = detectUserIntent(message);
-    
+
+    // ── Summary cooldown gate (premium role bypasses) ─────────────────
+    if (isSummary) {
+      const isPremium = PREMIUM_ROLE_ID && message.member?.roles.cache.has(PREMIUM_ROLE_ID);
+
+      if (!isPremium && isOnSummaryCooldown(guildId, message.author.id)) {
+        const remainingMin = Math.ceil(getSummaryCooldownRemaining(guildId, message.author.id) / 60_000);
+        const remainingLabel = remainingMin >= 60
+          ? `${Math.ceil(remainingMin / 60)}h`
+          : `${remainingMin}m`;
+        await message.reply({
+          content: `mep already did that recently... try again in ${remainingLabel}`,
+          allowedMentions: { repliedUser: false },
+        });
+        return;
+      }
+    }
+
     // Build filters object
     const filters = {};
     const filterInfo = {};
@@ -336,18 +441,29 @@ async function handleMessage(message, client) {
       filterInfo.userName = targetUser?.displayName || targetUser?.username || "user";
     }
     
-    // Fetch appropriate context size
+    // Fetch appropriate context size. Summaries page past Discord's
+    // 100-per-request cap: unfiltered summaries pull up to summaryMaxMessages,
+    // time/user-filtered ones pull further since fetching stops as soon as
+    // the cutoff is reached anyway.
     const contextLimit = isSummary ? DEFAULTS.summaryContextSize : DEFAULTS.contextSize;
-    const { context: contextStr, messageCount } = await fetchContext(
-      message.channel, 
-      contextLimit, 
-      isSummary, 
-      filters
+    const maxTotal = isSummary
+      ? (timeMinutes || targetUserId ? DEFAULTS.summaryMaxMessagesFiltered : DEFAULTS.summaryMaxMessages)
+      : contextLimit;
+
+    const { context: contextStr, messageCount, truncated } = await fetchContext(
+      message.channel,
+      contextLimit,
+      isSummary,
+      filters,
+      maxTotal
     );
-    
+
     // Add message count to filter info
     if (messageCount > 0) {
       filterInfo.messageCount = messageCount;
+    }
+    if (isSummary && truncated) {
+      filterInfo.truncated = true;
     }
     
     // Check if filters or summary resulted in no messages
@@ -372,7 +488,12 @@ async function handleMessage(message, client) {
 
     const messages = buildMessages(systemPrompt, contextStr, userContent, isSummary, filterInfo);
 
-    // Use premium token limit for summaries (dev-only feature)
+    // Grab any images attached to this message or the message it replies to,
+    // so vision-capable models can actually see them (previously these were
+    // only noted as a text tag in context and never sent to the model).
+    const images = await collectRelevantImages(message);
+
+    // Use token limit for summaries
     let maxTokens = DEFAULTS.maxTokens;
     if (isSummary) {
       maxTokens = DEFAULTS.premiumSummaryMaxTokens;
@@ -380,12 +501,13 @@ async function handleMessage(message, client) {
 
     const aiResponse = await callAI({
       messages,
+      images,
       max_tokens:  maxTokens,
       temperature: isSummary ? 0.7 : DEFAULTS.temperature,
     });
 
     if (isSummary) {
-      let logMsg = `[Assistant] 📝 Summary requested by DEV in ${message.guild.name}`;
+      let logMsg = `[Assistant] 📝 Summary requested by ${message.author.tag} in ${message.guild.name}`;
       if (filterInfo.timeframe) logMsg += ` (${filterInfo.timeframe})`;
       if (filterInfo.userName) logMsg += ` (user: ${filterInfo.userName})`;
       logMsg += ` [${maxTokens} tokens]`;
@@ -395,6 +517,11 @@ async function handleMessage(message, client) {
     // ── Send response ─────────────────────────────────────────────
     await sendResponse(message, aiResponse, config.replyMode);
     markReplied(guildId, false);
+
+    if (isSummary) {
+      const isPremium = PREMIUM_ROLE_ID && message.member?.roles.cache.has(PREMIUM_ROLE_ID);
+      if (!isPremium) markSummaryUsed(guildId, message.author.id);
+    }
 
   } catch (error) {
     console.error("[Assistant] AI error:", error.message);

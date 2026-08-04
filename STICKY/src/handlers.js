@@ -30,16 +30,23 @@ function buildPayload(config) {
 
 /** Deletes the previous sticky post (if any) and sends a fresh one at the bottom of chat. */
 async function publishSticky(channel, config) {
+  // Delete the old sticky message first
   if (config.current_message_id) {
     try {
       const old = await channel.messages.fetch(config.current_message_id);
       await old.delete();
-    } catch (_) {
-      // Already deleted by a user/mod — fine, we just post fresh.
+    } catch (err) {
+      // Already deleted by a user/mod or message not found — fine, we just post fresh.
+      console.log(`[Sticky] Could not delete old message ${config.current_message_id}:`, err.message);
     }
   }
+  
+  // Post the new sticky message
   const sent = await channel.send(buildPayload(config));
+  
+  // Update database with new message ID and reset counter
   dbApi.markReposted(channel.id, sent.id);
+  
   return sent;
 }
 
@@ -259,17 +266,30 @@ async function underGuildLimit(interaction, guildId, channelId) {
 
 async function handleMessageCreate(message) {
   if (!message.guildId) return;
+  if (message.author.bot) return; // Ignore bot messages including our own sticky reposts
+  
   const config = dbApi.getSticky(message.channelId);
   if (!config || !config.enabled) return;
-  if (message.id === config.current_message_id) return; // ignore the sticky's own repost
+  
+  // Don't count the sticky message itself
+  if (message.id === config.current_message_id) return;
 
+  // Increment counter
   const counter = dbApi.incrementCounter(message.channelId);
+  
+  // Check if we've reached the trigger threshold
   if (counter < config.trigger_after) return;
 
+  // Check rate limit
   const now = Date.now();
   if (config.last_reposted_at && now - config.last_reposted_at < MIN_REPOST_INTERVAL_MS) return;
 
-  await publishSticky(message.channel, config);
+  // Fetch fresh config to ensure we have the latest current_message_id
+  const freshConfig = dbApi.getSticky(message.channelId);
+  if (!freshConfig) return;
+
+  // Repost the sticky
+  await publishSticky(message.channel, freshConfig);
 }
 
 module.exports = { handleInteraction, handleMessageCreate };

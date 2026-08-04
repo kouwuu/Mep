@@ -4,7 +4,7 @@ module.exports = {
       admin_only: "admins only",
       none: "nothing here yet",
       gone: "that one's gone now",
-      max_reached: "max {{max}} responders. remove one first"
+      max_reached: "🐈 you've hit the {{max}} responder limit — remove one or upgrade to premium for {{premium}}"
     },
     add: {
       done: 'watching for "{{trigger}}" now'

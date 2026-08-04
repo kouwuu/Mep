@@ -65,6 +65,10 @@ See [Cookie Setup Guide](./FACEBOOK_COOKIE_SETUP.md) for cookie extraction instr
 
 If you want to enable Reddit, see `REDDIT_OAUTH_SETUP.md` for instructions, but be aware of the limitations.
 
+## Localization
+
+🇬🇧 English · 🇻🇳 Vietnamese · 🇩🇪 German · 🇪🇸 Spanish
+
 ## Configuration
 
 All platform rules are defined in `constants.js`. To add/modify platforms:

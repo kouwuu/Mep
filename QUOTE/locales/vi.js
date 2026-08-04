@@ -3,7 +3,7 @@
 module.exports = {
   "quote.preview_intro": "eep. vầy được chưa",
   "quote.pick": "chọn {category}",
-  "quote.empty_message": "chẳng nói gì cả. gan thật",
+  "quote.empty_message": "có gì để quote hả",
   "quote.session_expired": "cái này nguội rồi. quote lại đi",
   "quote.not_yours": "quote này không phải của bạn đâu >:)",
   "quote.posted": "gửi rồi. lưu vào sử sách",

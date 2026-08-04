@@ -25,7 +25,7 @@ Subscribe to Bluesky accounts and have their new posts automatically delivered t
 
 ## Localization
 
-🇬🇧 English · 🇻🇳 Vietnamese · 🇩🇪 German
+🇬🇧 English · 🇻🇳 Vietnamese · 🇩🇪 German · 🇪🇸 Spanish
 
 ---
 

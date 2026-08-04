@@ -12,5 +12,8 @@ module.exports = {
     noSubs:           "noch keine Pixiv-Abonnements — nutze `/pixiv subscribe`",
     listTitle:        "🎨 Pixiv-Abonnements",
     listFooter:       "{count} Künstler · Limit {limit}",
+    profileFetchFailed: "künstlerprofil konnte nicht abgerufen werden: {error}",
+    illustFetchFailed:  "künstlerwerke konnten nicht abgerufen werden: {error}",
+    noWorks:            "**{name}** hat keine öffentlichen werke",
   },
 };
